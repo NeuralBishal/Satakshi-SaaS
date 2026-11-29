@@ -1,8 +1,9 @@
 from flask import Blueprint, render_template, redirect, url_for, flash
 from flask_login import login_user, logout_user, login_required
-from app import db
+from app import db, oauth 
 from app.models import User
 from app.forms import LoginForm, SignupForm
+import secrets
 
 auth_bp = Blueprint('auth', __name__)
 
@@ -38,4 +39,31 @@ def signup():
 def logout():
     logout_user()
     flash('Logged out successfully.', 'info')
+    return redirect(url_for('auth.login'))
+
+@auth_bp.route('/auth/google')
+def google_login():
+    redirect_uri = url_for('auth.google_authorize', _external=True)
+    return oauth.google.authorize_redirect(redirect_uri)
+
+@auth_bp.route('/auth/google/authorize')
+def google_authorize():
+    token = oauth.google.authorize_access_token()
+    user_info = token.get('userinfo')
+    
+    if user_info:
+        email = user_info.get('email')
+        user = User.query.filter_by(username=email).first()
+        
+        if not user:
+            # Create a new user with a random password since they use Google
+            user = User(username=email)
+            user.set_password(secrets.token_hex(16)) 
+            db.session.add(user)
+            db.session.commit()
+        
+        login_user(user)
+        return redirect(url_for('main.dashboard'))
+    
+    flash('Google login failed.', 'danger')
     return redirect(url_for('auth.login'))

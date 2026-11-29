@@ -4,6 +4,7 @@ from flask_login import LoginManager
 from flask_migrate import Migrate
 from flask_socketio import SocketIO
 from werkzeug.middleware.proxy_fix import ProxyFix  
+from authlib.integrations.flask_client import OAuth
 from config import Config
 # DO NOT IMPORT User HERE!
 
@@ -11,6 +12,7 @@ db = SQLAlchemy()
 login_manager = LoginManager()
 socketio = SocketIO()
 migrate = Migrate()
+oauth = OAuth()
 
 def create_app():
     app = Flask(__name__)
@@ -20,6 +22,15 @@ def create_app():
     login_manager.init_app(app)
     socketio.init_app(app, cors_allowed_origins="*", async_mode='threading')
     migrate.init_app(app, db)
+    # Initialize OAuth
+    oauth.init_app(app) # <-- ADD THIS
+    oauth.register(
+        name='google',
+        client_id=app.config.get('GOOGLE_CLIENT_ID'),
+        client_secret=app.config.get('GOOGLE_CLIENT_SECRET'),
+        server_metadata_url='https://accounts.google.com/.well-known/openid-configuration',
+        client_kwargs={'scope': 'openid email profile'}
+    )
     
     login_manager.login_view = 'auth.login'
     

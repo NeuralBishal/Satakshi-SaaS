@@ -16,3 +16,7 @@ class Config:
     R2_SECRET_ACCESS_KEY = os.environ.get("R2_SECRET_ACCESS_KEY")
     R2_BUCKET_NAME = os.environ.get("R2_BUCKET_NAME")
     R2_PUBLIC_URL = os.environ.get("R2_PUBLIC_URL")
+
+    # GoogleClient Variables
+    GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID")
+    GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET")
