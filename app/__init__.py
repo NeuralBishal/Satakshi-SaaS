@@ -3,6 +3,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
 from flask_migrate import Migrate
 from flask_socketio import SocketIO
+from werkzeug.middleware.proxy_fix import ProxyFix  
 from config import Config
 # DO NOT IMPORT User HERE!
 
@@ -14,7 +15,7 @@ migrate = Migrate()
 def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
-
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
     db.init_app(app)
     login_manager.init_app(app)
     socketio.init_app(app, cors_allowed_origins="*", async_mode='threading')
