@@ -27,6 +27,12 @@ def video_feed(camera_id):
     if not cam:
         return "Unauthorized", 403
 
+    # If OpenCV is missing (Render Free Tier), return a placeholder
+    try:
+        import cv2
+    except ImportError:
+        return "Video feed disabled on this deployment tier.", 503
+
     def generate():
         while True:
             frame = camera_manager.get_frame(camera_id)

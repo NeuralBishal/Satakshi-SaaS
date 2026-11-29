@@ -1,49 +1,78 @@
 import cv2
 import numpy as np
 import torch
-import ultralytics
-from ultralytics import YOLO
+import urllib.request
+import os
 
 class YOLODetectorOnly:
     def __init__(self):
-        # 1. MUST allow safe globals BEFORE loading the model
-        torch.serialization.add_safe_globals([ultralytics.nn.tasks.DetectionModel])
+        # We will use the TorchScript version of the model
+        model_path = "yolov8n.torchscript"
         
-        # 2. Now load the model
-        self.model = YOLO('yolov8n.pt')
-        self.model.to('cpu')
+        if not os.path.exists(model_path):
+            print("Downloading TorchScript model...")
+            # Download a pre-exported TorchScript model from Ultralytics
+            urllib.request.urlretrieve(
+                "https://github.com/ultralytics/assets/releases/download/v8.1.0/yolov8n.torchscript", 
+                model_path
+            )
+            
+        self.model = torch.jit.load(model_path)
+        self.model.eval()
         
-        # 3. Set your class configurations
         self.target_classes = ['person', 'car', 'bus', 'truck', 'motorcycle', 'bicycle']
         self.class_names = {0: 'person', 1: 'bicycle', 2: 'car', 3: 'motorcycle', 5: 'bus', 7: 'truck'}
 
     def detect(self, frame, confidence_threshold=0.5):
         h, w = frame.shape[:2]
-        if w > 640:
-            scale = 640 / w
-            frame_resized = cv2.resize(frame, (640, int(h * scale)))
-        else:
-            frame_resized = frame
-
-        results = self.model(frame_resized, conf=confidence_threshold, verbose=False, device='cpu')
-        detections = []
         
-        for result in results:
-            for box in result.boxes:
-                x1, y1, x2, y2 = box.xyxy[0].cpu().numpy()
-                conf = float(box.conf[0])
-                cls = int(box.cls[0])
-                class_name = self.class_names.get(cls, 'unknown')
+        # Preprocess
+        img = cv2.resize(frame, (640, 640))
+        img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+        img = img.transpose(2, 0, 1)
+        img = np.expand_dims(img, axis=0).astype(np.float32) / 255.0
+        img = torch.from_numpy(img)
+
+        # Inference
+        with torch.no_grad():
+            outputs = self.model(img)[0]
+            
+        predictions = outputs.numpy().T
+
+        boxes = []
+        confidences = []
+        class_ids = []
+
+        for pred in predictions:
+            classes_scores = pred[4:]
+            class_id = np.argmax(classes_scores)
+            confidence = classes_scores[class_id]
+
+            if confidence > confidence_threshold and class_id in self.class_names:
+                x, y, w_box, h_box = pred[0], pred[1], pred[2], pred[3]
                 
-                if class_name in self.target_classes:
-                    # Scale bounding boxes back to original frame size if resized
-                    if w > 640:
-                        x1, x2 = x1 / scale, x2 / scale
-                        y1, y2 = y1 / scale, y2 / scale
-                    detections.append({
-                        'class': class_name, 'confidence': conf,
-                        'bbox': [int(x1), int(y1), int(x2), int(y2)]
-                    })
+                x = int((x - w_box / 2) * (w / 640))
+                y = int((y - h_box / 2) * (h / 640))
+                w_box = int(w_box * (w / 640))
+                h_box = int(h_box * (h / 640))
+
+                boxes.append([x, y, w_box, h_box])
+                confidences.append(float(confidence))
+                class_ids.append(class_id)
+
+        # NMS
+        indices = cv2.dnn.NMSBoxes(boxes, confidences, confidence_threshold, 0.45)
+        
+        detections = []
+        if len(indices) > 0:
+            for i in indices.flatten():
+                box = boxes[i]
+                detections.append({
+                    'class': self.class_names[class_ids[i]],
+                    'confidence': confidences[i],
+                    'bbox': [box[0], box[1], box[0] + box[2], box[1] + box[3]]
+                })
+                
         return detections
 
     def draw_detections(self, frame, detections):

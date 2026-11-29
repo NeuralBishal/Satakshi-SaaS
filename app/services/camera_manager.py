@@ -1,6 +1,21 @@
 import cv2
 import threading
 import time
+import threading
+import time
+
+try:
+    import cv2
+    CV2_AVAILABLE = True
+except ImportError:
+    CV2_AVAILABLE = False
+    print("⚠️ OpenCV not available. Camera feeds will be disabled.")
+
+try:
+    from app.services.yolo_detector import YOLODetectorOnly
+    YOLO_AVAILABLE = True
+except ImportError:
+    YOLO_AVAILABLE = False
 
 # Safely try to import YOLO. If it fails (like on Render), just flag it.
 try:
