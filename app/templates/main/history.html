@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Camera History</h1>
+<table class="history-table">
+    <thead>
+        <tr>
+            <th>Date</th>
+            <th>Camera Name</th>
+            <th>IP Address</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for log in history %}
+        <tr>
+            <td>{{ log.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td>{{ log.camera_name }}</td>
+            <td>{{ log.ip }}</td>
+            <td><span class="badge {{ log.action.lower() }}">{{ log.action }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4">No history found.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

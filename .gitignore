@@ -1,0 +1,118 @@
+# ============================================
+# Python
+# ============================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv/
+conda-env/
+
+# ============================================
+# Data logs (regenerated at runtime)
+# ============================================
+*.csv
+detection_log.csv
+alert_log.csv
+event_log.csv
+
+# ============================================
+# Video recordings (large files)
+# ============================================
+*.avi
+*.mp4
+*.mov
+*.mkv
+recording_*.avi
+capture_*.jpg
+capture_*.png
+
+# ============================================
+# Model weights (large, downloadable)
+# ============================================
+*.pt
+*.pth
+*.onnx
+*.weights
+*.caffemodel
+yolov8*.pt
+
+# ============================================
+# Backup directory
+# ============================================
+backup/
+
+# ============================================
+# Detection output directories
+# ============================================
+detections/
+detections_yolo/
+plates/
+faces/
+cars/
+images/
+videos/
+
+# ============================================
+# macOS
+# ============================================
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# ============================================
+# IDE / Editor
+# ============================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.pydevproject
+.settings/
+
+# ============================================
+# Jupyter Notebooks
+# ============================================
+.ipynb_checkpoints/
+*.ipynb
+
+# ============================================
+# Environment variables / secrets
+# ============================================
+.env
+.env.local
+secrets.json
+credentials.json
+
+# ============================================
+# Logs
+# ============================================
+*.log
+logs/

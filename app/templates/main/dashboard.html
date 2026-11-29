@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="dashboard-header">
+    <h1>Live Camera Feeds</h1>
+    <button class="btn-primary" onclick="document.getElementById('addCameraModal').style.display='block'">+ Add Camera</button>
+</div>
+
+<div class="video-grid" id="videoGrid">
+    {% for cam in cameras %}
+    <div class="video-card" id="card-{{ cam.id }}">
+        <div class="video-header">
+            <h3>{{ cam.name }}</h3>
+            <button class="btn-danger" onclick="deleteCamera('{{ cam.id }}')">X</button>
+        </div>
+        <img src="{{ url_for('main.video_feed', camera_id=cam.id) }}" alt="Feed Loading...">
+    </div>
+    {% else %}
+    <div class="empty-state">No cameras added yet. Click "Add Camera" to start.</div>
+    {% endfor %}
+</div>
+
+<!-- Add Camera Modal -->
+<div id="addCameraModal" class="modal">
+    <div class="modal-content">
+        <h2>Add New Camera</h2>
+        <input type="text" id="camName" placeholder="Camera Name (e.g. Front Door)">
+        <input type="text" id="camIp" placeholder="IP Address (e.g. 192.168.1.100)">
+        <input type="number" id="camPort" placeholder="Port (e.g. 8080)" value="8080">
+        <div class="modal-actions">
+            <button onclick="document.getElementById('addCameraModal').style.display='none'" class="btn-secondary">Cancel</button>
+            <button onclick="addCamera()" class="btn-primary">Add Camera</button>
+        </div>
+    </div>
+</div>
+
+<!-- Load the external JavaScript file -->
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}
