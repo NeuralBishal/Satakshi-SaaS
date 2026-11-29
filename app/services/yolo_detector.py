@@ -10,18 +10,14 @@ class YOLODetectorOnly:
         model_path = "yolov8n.torchscript"
         
         if not os.path.exists(model_path):
-            print("Downloading TorchScript model...")
-            # Download a pre-exported TorchScript model from Ultralytics
-            urllib.request.urlretrieve(
-                "https://github.com/ultralytics/assets/releases/download/v8.1.0/yolov8n.torchscript", 
-                model_path
-            )
+            raise FileNotFoundError(f"Model file {model_path} not found. Please ensure it is in the project root.")
             
         self.model = torch.jit.load(model_path)
         self.model.eval()
         
         self.target_classes = ['person', 'car', 'bus', 'truck', 'motorcycle', 'bicycle']
         self.class_names = {0: 'person', 1: 'bicycle', 2: 'car', 3: 'motorcycle', 5: 'bus', 7: 'truck'}
+
 
     def detect(self, frame, confidence_threshold=0.5):
         h, w = frame.shape[:2]

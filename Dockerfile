@@ -29,4 +29,5 @@ COPY . .
 EXPOSE 5000
 
 # Command to run the application using Gunicorn with eventlet
+ENV EVENTLET_NO_GREENDNS=yes
 CMD ["gunicorn", "--worker-class", "eventlet", "-w", "1", "-b", "0.0.0.0:5000", "run:app"]

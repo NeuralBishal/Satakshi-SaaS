@@ -1,3 +1,4 @@
+
 import threading
 import time
 
@@ -10,10 +11,11 @@ except ImportError:
 
 try:
     from app.services.yolo_detector import YOLODetectorOnly
+    from app.services.storage import upload_detection_image
     YOLO_AVAILABLE = True
 except ImportError:
     YOLO_AVAILABLE = False
-    print("⚠️ YOLO model not available. AI detection will be disabled.")
+    print("⚠️ YOLO model or R2 storage not available. AI detection will be disabled.")
 
 class CameraManager:
     def __init__(self):
@@ -30,7 +32,6 @@ class CameraManager:
             self.start_camera(cam)
 
     def start_camera(self, camera):
-        # If on Render free tier, do not start the thread
         if not YOLO_AVAILABLE:
             print(f"⚠️ AI Model not available (Free Tier). Camera {camera.name} will not start.")
             return
@@ -47,15 +48,10 @@ class CameraManager:
 
     def stop_camera(self, camera_id):
         if camera_id in self.active_threads:
-            # 1. Signal thread to stop
             del self.active_threads[camera_id]
-            
-            # 2. Properly release the camera resource so the OS frees the port
             if camera_id in self.captures:
                 self.captures[camera_id].release()
                 del self.captures[camera_id]
-                
-            # 3. Clean up frames and locks
             if camera_id in self.frames:
                 del self.frames[camera_id]
             if camera_id in self.locks:
@@ -66,17 +62,15 @@ class CameraManager:
         cap = cv2.VideoCapture(url)
         self.captures[camera.id] = cap
         
+        last_upload_time = time.time()
+        
         while self.running and camera.id in self.active_threads:
             ret, frame = cap.read()
             if not ret:
-                # Properly close the dead connection before retrying
                 cap.release()
                 time.sleep(2)
-                
-                # Check if we should still be running before reconnecting
                 if camera.id not in self.active_threads:
                     break
-                    
                 cap = cv2.VideoCapture(url)
                 self.captures[camera.id] = cap
                 continue
@@ -87,9 +81,38 @@ class CameraManager:
             with self.locks[camera.id]:
                 self.frames[camera.id] = frame
                 
-            # TODO: Add Cloudflare R2 logic here to upload snapshot if detections found
+            # --- R2 UPLOAD & DATABASE LOGIC ---
+            if len(detections) > 0 and (time.time() - last_upload_time) > 5:
+                try:
+                    _, buffer = cv2.imencode('.jpg', frame)
+                    image_bytes = buffer.tobytes()
+                    
+                    image_url = upload_detection_image(image_bytes)
+                    print(f"🚨 SUCCESS! Uploaded to: {image_url}")
+                    
+                    # SAVE TO DATABASE (WITH APP CONTEXT)
+                    from app import create_app, db
+                    from app.models import CameraHistory
+                    
+                    # Create a temporary app context just for this database save
+                    app = create_app()
+                    with app.app_context():
+                        new_log = CameraHistory(
+                            camera_name=camera.name,
+                            ip=camera.ip,
+                            action=f"Detected: {', '.join(set(d['class'] for d in detections))}",
+                            image_url=image_url,
+                            user_id=camera.user_id
+                        )
+                        db.session.add(new_log)
+                        db.session.commit()
+                    
+                    last_upload_time = time.time()
+                    
+                except Exception as e:
+                    print(f"❌ Failed to save to database: {e}")
                 
-            time.sleep(0.05) # ~20 FPS cap to save CPU
+            time.sleep(0.05) # <--- CRITICAL: Keeps CPU usage low!
 
     def get_frame(self, camera_id):
         if camera_id in self.frames and camera_id in self.locks:

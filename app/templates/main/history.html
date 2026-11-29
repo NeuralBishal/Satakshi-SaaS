@@ -1,26 +1,22 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Camera History</h1>
-<table class="history-table">
-    <thead>
-        <tr>
-            <th>Date</th>
-            <th>Camera Name</th>
-            <th>IP Address</th>
-            <th>Action</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for log in history %}
-        <tr>
-            <td>{{ log.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
-            <td>{{ log.camera_name }}</td>
-            <td>{{ log.ip }}</td>
-            <td><span class="badge {{ log.action.lower() }}">{{ log.action }}</span></td>
-        </tr>
-        {% else %}
-        <tr><td colspan="4">No history found.</td></tr>
-        {% endfor %}
-    </tbody>
-</table>
+<div class="dashboard-header">
+    <h1>Connection History</h1>
+</div>
+
+<div class="video-grid">
+    {% for log in history %}
+    <div class="video-card" style="padding: 16px;">
+        <h4 style="margin-bottom: 8px;">{{ log.camera_name }}</h4>
+        <p style="color: var(--primary); font-weight: 600; font-size: 14px;">{{ log.action }}</p>
+        <p style="color: var(--text-muted); font-size: 12px;">{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+        
+        {% if log.image_url %}
+            <img src="{{ log.image_url }}" alt="Detection" style="width: 100%; border-radius: 8px; margin-top: 12px;">
+        {% endif %}
+    </div>
+    {% else %}
+    <div class="empty-state">No history found. Add a camera and walk in front of it!</div>
+    {% endfor %}
+</div>
 {% endblock %}

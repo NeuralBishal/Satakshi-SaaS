@@ -32,5 +32,6 @@ class CameraHistory(db.Model):
     camera_name = db.Column(db.String(100))
     ip = db.Column(db.String(100))
     action = db.Column(db.String(50)) # 'Added' or 'Removed'
+    image_url = db.Column(db.String(255), nullable=True)
     timestamp = db.Column(db.DateTime, default=datetime.utcnow)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
