@@ -7,7 +7,8 @@ class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
-    
+    first_name = db.Column(db.String(80), nullable=True)
+    avatar_url = db.Column(db.String(255), nullable=True)
     # Relationships
     cameras = db.relationship('Camera', backref='owner', lazy=True, cascade="all, delete-orphan")
     history = db.relationship('CameraHistory', backref='user', lazy=True, cascade="all, delete-orphan")
