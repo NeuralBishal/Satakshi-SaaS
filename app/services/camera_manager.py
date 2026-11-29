@@ -1,6 +1,3 @@
-import cv2
-import threading
-import time
 import threading
 import time
 
@@ -16,13 +13,7 @@ try:
     YOLO_AVAILABLE = True
 except ImportError:
     YOLO_AVAILABLE = False
-
-# Safely try to import YOLO. If it fails (like on Render), just flag it.
-try:
-    from app.services.yolo_detector import YOLODetectorOnly
-    YOLO_AVAILABLE = True
-except ImportError:
-    YOLO_AVAILABLE = False
+    print("⚠️ YOLO model not available. AI detection will be disabled.")
 
 class CameraManager:
     def __init__(self):
@@ -32,6 +23,11 @@ class CameraManager:
         self.captures = {}
         self.detector = None
         self.running = True
+
+    def start_all(self, cameras):
+        """Starts capture threads for all cameras belonging to a user."""
+        for cam in cameras:
+            self.start_camera(cam)
 
     def start_camera(self, camera):
         # If on Render free tier, do not start the thread
@@ -48,7 +44,6 @@ class CameraManager:
             thread = threading.Thread(target=self._capture_loop, args=(camera,), daemon=True)
             thread.start()
             self.active_threads[camera.id] = thread
-
 
     def stop_camera(self, camera_id):
         if camera_id in self.active_threads:
