@@ -1,33 +1,39 @@
 import cv2
 import threading
 import time
-from app.services.yolo_detector import YOLODetectorOnly
+
+# Safely try to import YOLO. If it fails (like on Render), just flag it.
+try:
+    from app.services.yolo_detector import YOLODetectorOnly
+    YOLO_AVAILABLE = True
+except ImportError:
+    YOLO_AVAILABLE = False
 
 class CameraManager:
     def __init__(self):
         self.active_threads = {}
         self.frames = {}
         self.locks = {}
-        self.captures = {}  # Track the OpenCV capture objects to close them properly
+        self.captures = {}
         self.detector = None
         self.running = True
 
-    def start_all(self, cameras):
-        for cam in cameras:
-            self.start_camera(cam)
-
     def start_camera(self, camera):
-        # Load the model only when the first camera starts
+        # If on Render free tier, do not start the thread
+        if not YOLO_AVAILABLE:
+            print(f"⚠️ AI Model not available (Free Tier). Camera {camera.name} will not start.")
+            return
+
         if self.detector is None:
             self.detector = YOLODetectorOnly()
-
-        # Only start the thread if it doesn't already exist
+            
         if camera.id not in self.active_threads:
             self.frames[camera.id] = None
             self.locks[camera.id] = threading.Lock()
             thread = threading.Thread(target=self._capture_loop, args=(camera,), daemon=True)
             thread.start()
             self.active_threads[camera.id] = thread
+
 
     def stop_camera(self, camera_id):
         if camera_id in self.active_threads:

@@ -1,0 +1,17 @@
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+# No OpenCV or heavy ML libs needed for the free tier UI!
+COPY requirements-render.txt .
+
+RUN pip install --no-cache-dir -r requirements-render.txt
+
+COPY . .
+
+EXPOSE 5000
+
+CMD ["gunicorn", "--worker-class", "eventlet", "-w", "1", "--timeout", "120", "-b", "0.0.0.0:5000", "run:app"]
