@@ -32,6 +32,7 @@ def create_app():
         authorize_url='https://accounts.google.com/o/oauth2/v2/auth',
         access_token_url='https://oauth2.googleapis.com/token',
         userinfo_endpoint='https://openidconnect.googleapis.com/v1/userinfo',
+        jwks_uri='https://www.googleapis.com/oauth2/v3/certs',
         client_kwargs={'scope': 'openid email profile'}
     )
     
