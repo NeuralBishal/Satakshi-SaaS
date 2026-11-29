@@ -43,9 +43,8 @@ def logout():
 
 @auth_bp.route('/auth/google')
 def google_login():
-    redirect_uri = url_for('auth.google_authorize', _external=True)
+    redirect_uri = 'https://satakshi-saas.onrender.com/auth/google/authorize'
     return oauth.google.authorize_redirect(redirect_uri)
-
 @auth_bp.route('/auth/google/authorize')
 def google_authorize():
     token = oauth.google.authorize_access_token()

@@ -5,6 +5,9 @@ load_dotenv()
 
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-key")
+    SESSION_COOKIE_SECURE = True
+    SESSION_COOKIE_SAMESITE = 'Lax'
+    SESSION_COOKIE_HTTPONLY = True
     
     # Neon PostgreSQL Database
     SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL")
